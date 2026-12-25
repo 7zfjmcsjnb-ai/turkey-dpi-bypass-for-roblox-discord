@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Bypass</string>
+    <string name="start">Запустить</string>
+    <string name="stop">Остановить</string>
+    <string name="running">Работает</string>
+    <string name="stopped">Остановлено</string>
+    <string name="vpn_denied">Разрешение VPN отклонено.</string>
+    <string name="private_dns_warning">Похоже, включён \'Частный DNS\'; перехват DNS может не работать. Отключите его или выберите \'Автоматически\'.</string>
+    <string name="about">Локальный VPN-интерфейс используется только для перенаправления запросов к доменам Discord/Roblox. Остальной трафик не затрагивается. Это не VPN-сервис: трафик идёт напрямую на целевые серверы. Без телеметрии. Голосовой чат (UDP) не поддерживается.</string>
+</resources>

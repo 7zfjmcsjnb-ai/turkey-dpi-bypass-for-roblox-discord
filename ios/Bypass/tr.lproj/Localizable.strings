@@ -1,0 +1,5 @@
+"status_running" = "Çalışıyor";
+"status_stopped" = "Durdu";
+"start" = "Başlat";
+"stop" = "Durdur";
+"about" = "Yalnızca Discord/Roblox alan adlarını, TLS ClientHello'yu parçalayan yerel bir proxy'den geçirir. VPN hizmeti değildir: trafik doğrudan hedef sunuculara gider. Telemetri yok. Sesli sohbet (UDP) kapsam dışıdır. Sistem proxy'sini yok sayan uygulamalar kapsanmaz.";

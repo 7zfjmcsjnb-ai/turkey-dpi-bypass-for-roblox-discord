@@ -1,0 +1,5 @@
+"status_running" = "Running";
+"status_stopped" = "Stopped";
+"start" = "Start";
+"stop" = "Stop";
+"about" = "Sends only Discord/Roblox domains through a local proxy that fragments the TLS ClientHello. Not a VPN service: traffic goes straight to the target servers. No telemetry. Voice chat (UDP) is not covered. Apps that ignore the system proxy are not covered.";

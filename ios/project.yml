@@ -1,0 +1,58 @@
+# XcodeGen (https://github.com/yonaskolb/XcodeGen) şeması:  brew install xcodegen && xcodegen generate
+# DOĞRULANMADI: Mac olmadan yazıldı; anahtar adlarını XcodeGen dokümanıyla ve üretilen projeyi Xcode'da kontrol edin.
+name: Bypass
+options:
+  bundleIdPrefix: com.bypass
+  deploymentTarget:
+    iOS: "15.0"
+packages:
+  BypassCore:
+    path: BypassCore
+targets:
+  Bypass:
+    type: application
+    platform: iOS
+    sources: [Bypass]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.bypass.app
+        DEVELOPMENT_TEAM: ""            # kendi Apple Developer takım kimliğinizi girin
+        CODE_SIGN_ENTITLEMENTS: Bypass/Bypass.entitlements
+        SWIFT_VERSION: "5.7"
+    info:
+      path: Bypass/Info.plist
+      properties:
+        CFBundleDisplayName: Bypass
+        UILaunchScreen: {}
+        CFBundleLocalizations: [en, tr, ru, de]
+    entitlements:
+      path: Bypass/Bypass.entitlements
+      properties:
+        com.apple.developer.networking.networkextension: [packet-tunnel-provider]
+        com.apple.security.application-groups: [group.com.bypass.app]
+    dependencies:
+      - target: PacketTunnel
+  PacketTunnel:
+    type: app-extension
+    platform: iOS
+    sources: [PacketTunnel]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.bypass.app.PacketTunnel
+        DEVELOPMENT_TEAM: ""
+        CODE_SIGN_ENTITLEMENTS: PacketTunnel/PacketTunnel.entitlements
+        SWIFT_VERSION: "5.7"
+    info:
+      path: PacketTunnel/Info.plist
+      properties:
+        CFBundleDisplayName: PacketTunnel
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.networkextension.packet-tunnel
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).PacketTunnelProvider
+    entitlements:
+      path: PacketTunnel/PacketTunnel.entitlements
+      properties:
+        com.apple.developer.networking.networkextension: [packet-tunnel-provider]
+        com.apple.security.application-groups: [group.com.bypass.app]
+    dependencies:
+      - package: BypassCore

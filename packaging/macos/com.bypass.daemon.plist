@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key><string>com.bypass.daemon</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/bypass</string>
+        <string>full</string>
+        <string>--no-system</string>
+        <string>--profile</string>
+        <string>auto</string>
+    </array>
+    <key>EnvironmentVariables</key>
+    <dict><key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string></dict>
+    <!-- Elle başlatılır (RunAtLoad=false). Çökerse launchd yeniden başlatır; DNS ayarı alan bazlı olduğundan
+         süreç kısa süre kapalı kalsa da genel internet etkilenmez. -->
+    <key>RunAtLoad</key><false/>
+    <key>KeepAlive</key><true/>
+    <key>StandardOutPath</key><string>/var/log/bypass.log</string>
+    <key>StandardErrorPath</key><string>/var/log/bypass.log</string>
+</dict>
+</plist>

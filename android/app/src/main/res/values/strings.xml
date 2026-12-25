@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Bypass</string>
+    <string name="start">Start</string>
+    <string name="stop">Stop</string>
+    <string name="running">Running</string>
+    <string name="stopped">Stopped</string>
+    <string name="vpn_denied">VPN permission was denied.</string>
+    <string name="private_dns_warning">Android \'Private DNS\' looks enabled; DNS capture may not work. Turn it off or set it to Automatic.</string>
+    <string name="about">Uses a local VPN interface only to reroute lookups for Discord/Roblox domains. All other traffic is untouched. Not a VPN service: traffic goes straight to the target servers. No telemetry. Voice chat (UDP) is not covered.</string>
+</resources>

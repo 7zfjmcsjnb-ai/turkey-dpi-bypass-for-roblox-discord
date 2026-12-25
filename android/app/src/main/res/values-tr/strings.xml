@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Bypass</string>
+    <string name="start">Başlat</string>
+    <string name="stop">Durdur</string>
+    <string name="running">Çalışıyor</string>
+    <string name="stopped">Durdu</string>
+    <string name="vpn_denied">VPN izni reddedildi.</string>
+    <string name="private_dns_warning">Android \'Özel DNS\' açık görünüyor; DNS yakalanamayabilir. Kapat veya Otomatik yap.</string>
+    <string name="about">Yerel VPN arayüzünü yalnızca Discord/Roblox alan adı sorgularını yönlendirmek için kullanır. Diğer tüm trafiğe dokunulmaz. VPN hizmeti değildir: trafik doğrudan hedef sunuculara gider. Telemetri yok. Sesli sohbet (UDP) kapsam dışıdır.</string>
+</resources>

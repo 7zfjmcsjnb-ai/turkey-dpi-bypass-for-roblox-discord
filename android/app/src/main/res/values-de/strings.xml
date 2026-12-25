@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Bypass</string>
+    <string name="start">Starten</string>
+    <string name="stop">Stoppen</string>
+    <string name="running">Läuft</string>
+    <string name="stopped">Gestoppt</string>
+    <string name="vpn_denied">VPN-Berechtigung wurde abgelehnt.</string>
+    <string name="private_dns_warning">Android \'Privates DNS\' scheint aktiv; die DNS-Erfassung funktioniert eventuell nicht. Ausschalten oder auf Automatisch stellen.</string>
+    <string name="about">Die lokale VPN-Schnittstelle wird nur genutzt, um Abfragen für Discord/Roblox-Domains umzuleiten. Übriger Verkehr bleibt unberührt. Kein VPN-Dienst: Der Verkehr geht direkt zu den Zielservern. Keine Telemetrie. Sprachchat (UDP) wird nicht abgedeckt.</string>
+</resources>
