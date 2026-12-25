@@ -40,7 +40,7 @@ python bypass.py --restore            # restore settings after a crash
 
 | Platform | Automated tests | Tried on a real system? | Main limits |
 |---|---|---|---|
-| Windows | core loopback tests, fake PowerShell DNS tests (run on Linux) | Not verified for this version | needs admin for full mode |
+| Windows | core loopback tests, fake PowerShell DNS tests (run on Linux) | Verified (for app you need to open Discord in the web first, after that you can close the web page and use the app) | needs admin for full mode |
 | Linux | fake-command tests | Not verified | needs systemd-resolved or NetworkManager |
 | macOS | fake-command tests | Not verified | needs root |
 | Android | Python core only | **Never built** | no foreground service; Private DNS and in-app DoH escape capture |
