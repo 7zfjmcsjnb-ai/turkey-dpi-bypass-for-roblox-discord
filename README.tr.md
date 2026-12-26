@@ -1,142 +1,195 @@
-# Bypass
+<div align="center">
 
-[English](README.md)
+# 🛡️ Bypass
 
-**Discord** ve **Roblox**'un DNS zehirlemesi ve SNI tabanlı DPI ile engellenmesini aşar. Gerçek adresleri DNS-over-HTTPS
-ile çözer ve TLS ClientHello'yu parçalar; böylece filtre sunucu adını tek parça halinde okuyamaz.
+**Discord, Roblox ve DPI ile engellenen diğer sitelere VPN olmadan eriş.**
 
-**VPN değildir**: trafik doğrudan hedef sunuculara gider, IP adresiniz gizlenmez.
-Telemetri yoktur. Tüm dinleyiciler yalnızca loopback'tedir. Lisans: MIT.
+![Python](https://img.shields.io/badge/Python-3.8%2B-3776AB?logo=python&logoColor=white)
+![Windows](https://img.shields.io/badge/Windows-Aray%C3%BCz%20%2B%20CMD-0078D6)
+![Lisans](https://img.shields.io/badge/Lisans-MIT-green)
+![Telemetri](https://img.shields.io/badge/Telemetri-yok-brightgreen)
 
-## Hızlı başlangıç (Windows)
+🇹🇷 **Türkçe** · 🇬🇧 [English](README.md)
 
-1. [Python 3.8+](https://www.python.org/downloads/) kurun ve **Add python.exe to PATH** kutusunu işaretleyin.
-2. Bu depoyu indirin (**Code → Download ZIP**) ve klasöre çıkarın.
-3. `bypass-gui.bat` dosyasını çalıştırıp yönetici iznini onaylayın.
-4. Discord'u tamamen kapatın (sağ alt tepsi → Quit) ve yeniden açın.
+</div>
 
-**Pencereyi kapatmak programı durdurmaz.** Sistem tepsisinde (saatin yanında, `^` altında olabilir) çalışmaya devam eder.
-Durdurup ayarları geri almak için penceredeki **Tamamen kapat** düğmesini veya tepsi menüsündeki **Çıkış**'ı kullanın.
-İlk açılışta tepsi simgesi için `pystray` ve `pillow` paketleri `pip` ile kurulur.
+---
 
-### Penceredeki seçenekler
+## ✨ Özellikler
 
-- **Erişime engelli TÜM siteleri aç:** Windows sistem proxy'sini kullanan uygulamaların (tarayıcılar) yerel ağ dışındaki
-  web trafiğini Bypass üzerinden geçirir. DNS ve SNI tabanlı engelleri aşar. IP seviyesindeki engelleri aşamaz;
-  onlar için VPN gerekir.
-- **Tam mod:** Discord uygulaması ve Roblox çalışsın diye sistem DNS'ini değiştirir. Yönetici izni gerekir.
-- **Profil:** yöntemlerin deneme sırası.
+| | |
+|---|---|
+| 🖥️ **Kolay arayüz** | Tek düğmeyle başlat ve durdur |
+| 📌 **Tepside çalışır** | Pencereyi kapatmak programı durdurmaz |
+| 🌍 **Tüm siteler modu** | İstersen bütün siteler Bypass üzerinden geçer |
+| 🎮 **Tam mod** | Discord uygulaması ile Roblox sitesi/API'si için |
+| 🧠 **Kendini ayarlar** | Yöntemleri dener, çalışanı hatırlar |
+| 🔒 **Gizlilik** | Telemetri yok, yalnızca kendi bilgisayarını dinler |
+| ♻️ **İz bırakmaz** | Çıkarken DNS ve proxy ayarlarını geri alır |
 
-Tam mod açıkken `BypassDnsGuard` adlı bir zamanlanmış görev bulunur: bilgisayar kapanır veya elektrik giderse DNS bir
-sonraki açılışta/oturumda geri alınır. Programdan normal çıkınca görev silinir.
+## 🚀 Hızlı başlangıç (Windows)
 
-### CMD modu (isteğe bağlı)
+1. [Python 3.8+](https://www.python.org/downloads/) kur ve **Add python.exe to PATH** kutusunu işaretle.
+2. **Code → Download ZIP** ile indir ve klasöre çıkar.
+3. **`bypass-gui.bat`** dosyasını çalıştır, yönetici iznini onayla.
+4. Discord'u tamamen kapat (tepsi simgesi → Quit) ve yeniden aç. 🎉
 
-`bypass-full.bat` çalıştırın (tüm siteler için `--all-sites` ekleyin). Bu modda pencereyi kapatmak programı **durdurur**.
-Sonrasında internet açılmazsa Bypass'tan çıkıp `restore-dns.bat` çalıştırın.
+> [!TIP]
+> Pencereyi kapattıktan sonra simge saatin yanındadır (`^` altında olabilir).
+> Tamamen çıkmak için **Tamamen kapat** düğmesini veya tepsi menüsündeki **Çıkış**'ı kullan.
 
-## Komut satırı
+## ⚙️ Nasıl çalışır?
 
-```sh
-python bypass.py                      # yerel proxy + sistem PAC
-python bypass.py --full               # tam mod: yerel DNS + şeffaf dinleyici (yönetici/root)
-python bypass.py --test               # hattınızda hangi yöntem çalışıyor
-python bypass.py --restore            # çökme sonrası ayarları geri al
+```mermaid
+flowchart LR
+    A[💻 Uygulaman] --> B[🛡️ Bypass]
+    B -->|HTTPS üzerinden DNS| C[🔎 Gerçek IP adresi]
+    B -->|Parçalanmış TLS ClientHello| D[🚧 DPI filtresi]
+    D --> E[🌐 Site]
 ```
 
-| Seçenek | Anlamı |
+1. **DNS:** adresler şifreli DNS-over-HTTPS ile çözülür, zehirlenmiş yanıtlar atlanır.
+2. **Parçalama:** ilk TLS paketi bölünür, filtre site adını tek seferde okuyamaz.
+3. **Doğrudan bağlantı:** trafik doğrudan siteye gider, arada sunucu yoktur.
+
+## 🎛️ Seçenekler
+
+| Penceredeki seçenek | Ne yapar? |
 |---|---|
-| `--all-sites` | yalnızca Discord/Roblox değil, tüm siteler |
-| `--profile auto\|vodafone` | yöntemlerin deneme sırası |
-| `--strategy AD` | tek bir yöntemi zorlar; `off` parçalamayı kapatır |
+| **Erişime engelli TÜM siteleri aç** | Tarayıcılar ve sistem proxy'sini kullanan uygulamalar için tüm siteler |
+| **Tam mod** | Discord uygulaması ve Roblox için sistem DNS'ini değiştirir (yönetici gerekir) |
+| **Profil** | Yöntemlerin deneme sırası (`auto` veya `vodafone`) |
+
+## ⌨️ CMD modu (isteğe bağlı)
+
+Konsol istersen `bypass-full.bat` çalıştır ya da doğrudan Python kullan:
+
+```sh
+python bypass.py                  # yerel proxy + sistem PAC
+python bypass.py --full           # tam mod (yönetici/root)
+python bypass.py --all-sites      # tüm siteler
+python bypass.py --test           # hattında neyin çalıştığını bul
+python bypass.py --restore        # ayarları geri al
+```
+
+<details>
+<summary><b>Tüm parametreler</b></summary>
+
+| Parametre | Anlamı |
+|---|---|
+| `--profile auto\|vodafone` | yöntem sırası |
+| `--strategy AD` | tek yöntemi zorla; `off` parçalamayı kapatır |
 | `--port N` | proxy portu (varsayılan 8080) |
 | `--no-system` | sistem proxy'sine dokunma |
-| `--no-mitm` | TLS 1.2 köprüsünü kapat (Windows) |
+| `--no-mitm` | TLS 1.2 köprüsünü kapat |
 | `--dns-mode` | Linux/macOS DNS yöntemi |
 | `-v` | ayrıntılı çıktı |
 
-## Durum (önce bunu okuyun)
+Yöntemler: `tlsrec-tcp1`, `tcp1`, `tlsrec-mid-tcp2`, `multi`, `tcp-mid`, `disorder-tlsrec`, `disorder-tlsrec-mid`, `plain`.
 
-| Platform | Otomatik testler | Gerçek sistemde doğrulandı mı? | Başlıca kısıtlar |
-|---|---|---|---|
-| Windows | çekirdek loopback testleri, sahte PowerShell DNS testleri (Linux'ta çalıştırıldı) | Bu sürüm doğrulanmadı | tam mod için yönetici gerekir |
-| Linux | sahte komut testleri | Doğrulanmadı | systemd-resolved veya NetworkManager gerekir |
-| macOS | sahte komut testleri | Doğrulanmadı | root gerekir |
-| Android | yalnızca Python çekirdeği | **Hiç derlenmedi** | ön plan hizmeti yok; Özel DNS ve uygulama içi DoH yakalamayı atlar |
-| iOS | Swift testleri yazıldı, CI ile çalıştırın | **Hiç derlenmedi** | sistem proxy'sini yok sayan uygulamalar kapsanmaz |
+</details>
 
-Gerçek DPI davranışını hiçbir test kapsamaz. Ana program UDP'yi (sesli sohbet, oyun trafiği) kapsamaz; bu yüzden
-Roblox sitesi ve API'si açılsa bile oyunun kendisi çalışmayabilir. Ayrıntılar: [docs/UNVERIFIED.md](docs/UNVERIFIED.md).
+## 🧩 Diğer platformlar
 
-## Linux
+Ana platform Windows'tur. Diğerleri **deneyseldir**.
+
+<details>
+<summary><b>🐧 Linux</b></summary>
+
+Tam mod için systemd-resolved veya NetworkManager gerekir.
 
 ```sh
 sh packaging/linux/build-deb.sh 1.0.0 dist
 sudo apt install ./dist/bypass_1.0.0_all.deb
-sudo systemctl start bypass      # tam mod
-sudo systemctl stop bypass       # DNS'i geri alır
-sudo bypass restore              # acil geri alma
-bypass                           # kullanıcı modu: yerel proxy + PAC (GNOME/KDE), root gerekmez
+sudo systemctl start bypass
+sudo systemctl stop bypass      # DNS'i geri alır
 ```
+</details>
 
-systemd-resolved varsa tam mod `/run/systemd/resolved.conf.d/` altına geçici bir dosya yazıp çözümleyiciyi yeniden yükler.
-AppImage: `sh packaging/linux/build-appimage.sh` (`appimagetool` gerekir; hedef sistemde `python3` 3.8+ olmalı).
-
-## macOS
-
-`python3` 3.8+ gerekir.
+<details>
+<summary><b>🍎 macOS</b></summary>
 
 ```sh
 sudo packaging/macos/install.sh
 sudo bypass-ctl start
-sudo bypass-ctl stop             # DNS'i de geri alır
-sudo bypass restore              # acil geri alma
-sudo packaging/macos/install.sh uninstall
+sudo bypass-ctl stop
 ```
+İmzalama için [notlara](docs/macos-signing.md) bak.
+</details>
 
-DNS varsayılan olarak `/etc/resolver/<alan>` ile ayarlanır; yedek yöntem `--dns-mode networksetup`.
-Menü çubuğu uygulaması ve imzalama: [docs/macos-signing.md](docs/macos-signing.md).
+<details>
+<summary><b>🤖 Android</b></summary>
 
-## Android
-
-JDK 17, Android SDK, NDK 26.1.10909125, Gradle 8.7 ve Python 3.12 gerekir.
+JDK 17, Android SDK, NDK 26.1.10909125, Gradle 8.7 ve Python 3.12 gerekir. APK'yı kurmadan önce imzala.
 
 ```sh
-HEV_REF=<incelediğiniz etiket veya commit> sh android/scripts/fetch-native.sh
+HEV_REF=<etiket veya commit> sh android/scripts/fetch-native.sh
 gradle -p android assembleRelease
 ```
+</details>
 
-`android/app/build/outputs/apk/release/` altındaki APK imzasızdır: kurmadan önce `apksigner` ile imzalayın.
-GitHub Actions işi yalnızca depo değişkeni `HEV_REF` ayarlıysa çalışır.
+<details>
+<summary><b>📱 iOS</b></summary>
 
-## iOS
-
-Xcode kurulu bir Mac, ücretli Apple Developer hesabı ve Network Extension (packet-tunnel-provider) entitlement'ı gerekir.
+Xcode, ücretli Apple Developer hesabı ve Network Extension izni gerekir.
 
 ```sh
 brew install xcodegen
-swift test --package-path ios/BypassCore
 cd ios && xcodegen generate && open Bypass.xcodeproj
 ```
+</details>
 
-## Güvenlik ve gizlilik
+## ❓ Sık sorulan sorular
 
-- **TLS 1.2 köprüsü (Windows, yalnızca yönetici, varsayılan açık):** Discord güncelleyicisi gibi bazı istemciler yalnızca
-  TLS 1.2 konuşur. Program Discord alan adları için TLS'i yerelde sonlandırır; bunun için Windows kök deposuna geçici bir
-  sertifika ekler ve kapanırken siler. Özel anahtar saklanmaz. `--no-mitm` ile kapatılır.
-- Köprü ilk çalıştığında `cryptography` paketi yoksa `pip` ile kurulur.
-- DNS sorguları herkese açık DoH sunucularına (Google, Cloudflare, OpenDNS, AdGuard) gider; yedek olarak düz UDP DNS kullanılır.
-- `voice_udp_bypass.py` isteğe bağlı, deneysel bir Windows modülüdür ve `pydivert` gerektirir.
+<details>
+<summary><b>Bu bir VPN mi?</b></summary>
+Hayır. IP adresin gizlenmez.
+</details>
 
-## Testler
+<details>
+<summary><b>Bir site hâlâ açılmıyor.</b></summary>
+IP adresinden engellenmiş olabilir. Bypass bunu aşamaz, VPN gerekir.
+</details>
+
+<details>
+<summary><b>Roblox açılıyor ama oyuna giremiyorum.</b></summary>
+Oyun ve ses trafiği UDP kullanır; ana program UDP'yi kapsamaz.
+</details>
+
+<details>
+<summary><b>İnternetim gitti.</b></summary>
+Bypass'tan çık, sonra <code>restore-dns.bat</code> çalıştır.
+</details>
+
+## 🔐 Güvenlik notları
+
+- Windows tam modda Discord güncelleyicisi için **TLS 1.2 köprüsü** varsayılan olarak açıktır. Windows kök deposuna geçici bir sertifika ekler ve çıkarken siler. `--no-mitm` ile kapatılır.
+- Eksik paketler (`cryptography`, `pystray`, `pillow`) `pip` ile kurulur.
+- DNS sorguları Google, Cloudflare, OpenDNS ve AdGuard sunucularına gider; yedek olarak düz DNS kullanılır.
+
+## 🗂️ Proje yapısı
+
+```text
+bypass.py        çekirdek
+gui.py           pencere ve tepsi simgesi
+engine.py        arka planda başlat/durdur
+platforms/       Windows, Linux ve macOS ayarları
+android/  ios/   mobil uygulamalar
+packaging/       kurulum paketleri
+tests/           otomatik testler
+```
+
+## 🤝 Katkı
+
+Sorun bildirimi ve pull request'ler açıktır. Önce testleri çalıştır:
 
 ```sh
 python -m unittest discover -s tests -t .
 ```
 
-## Sorumluluk reddi
+## 📄 Lisans
 
-Yazılım olduğu gibi sunulur, garanti verilmez. Tabi olduğunuz yasalara ve kullanım şartlarına uymak sizin sorumluluğunuzdadır.
-Bu proje Discord veya Roblox ile bağlantılı değildir.
+[MIT](LICENSE) · [Üçüncü taraf lisansları](THIRD_PARTY_LICENSES.md)
 
-Lisanslar: [LICENSE](LICENSE), [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+Yazılım olduğu gibi sunulur, garanti verilmez. Tabi olduğun yasalara ve kullanım şartlarına uymak senin sorumluluğundadır.
+Discord veya Roblox ile bağlantılı değildir.

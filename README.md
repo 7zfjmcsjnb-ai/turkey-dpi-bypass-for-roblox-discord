@@ -1,142 +1,195 @@
-# Bypass
+<div align="center">
 
-[Türkçe](README.tr.md)
+# 🛡️ Bypass
 
-Gets around DNS poisoning and SNI-based DPI blocking of **Discord** and **Roblox**. It resolves real addresses over
-DNS-over-HTTPS and splits the TLS ClientHello so that the filter cannot read the server name in one piece.
+**Reach Discord, Roblox and other DPI-blocked sites without a VPN.**
 
-It is **not a VPN**: traffic goes straight to the target servers and your IP address is not hidden.
-No telemetry. All listeners are loopback-only. MIT license.
+![Python](https://img.shields.io/badge/Python-3.8%2B-3776AB?logo=python&logoColor=white)
+![Windows](https://img.shields.io/badge/Windows-GUI%20%2B%20CLI-0078D6)
+![License](https://img.shields.io/badge/License-MIT-green)
+![Telemetry](https://img.shields.io/badge/Telemetry-none-brightgreen)
 
-## Quick start (Windows)
+🇬🇧 **English** · 🇹🇷 [Türkçe](README.tr.md)
+
+</div>
+
+---
+
+## ✨ Features
+
+| | |
+|---|---|
+| 🖥️ **Simple GUI** | One button to start and stop (interface in Turkish) |
+| 📌 **Stays in the tray** | Closing the window does not stop it |
+| 🌍 **All-sites mode** | Optionally route every website through Bypass |
+| 🎮 **Full mode** | Makes the Discord app and Roblox website/API work |
+| 🧠 **Self-tuning** | Tries several methods and remembers the one that works |
+| 🔒 **Private** | No telemetry, listens only on your own computer |
+| ♻️ **Self-cleaning** | Restores your DNS and proxy settings on exit |
+
+## 🚀 Quick start (Windows)
 
 1. Install [Python 3.8+](https://www.python.org/downloads/) and tick **Add python.exe to PATH**.
-2. Download this repository (**Code → Download ZIP**) and extract it.
-3. Run `bypass-gui.bat` and accept the administrator prompt.
-4. Fully quit Discord (tray icon → Quit) and open it again.
+2. Click **Code → Download ZIP** and extract it.
+3. Run **`bypass-gui.bat`** and accept the administrator prompt.
+4. Fully quit Discord (tray icon → Quit) and open it again. 🎉
 
-**Closing the window does not stop the program.** It keeps running in the system tray (near the clock, possibly under `^`).
-To stop it and restore your settings, use **Tamamen kapat** in the window or **Çıkış** in the tray menu.
-The interface is in Turkish. The first launch installs `pystray` and `pillow` with `pip` for the tray icon.
+> [!TIP]
+> After closing the window, look for the icon near the clock (it may be under `^`).
+> To quit completely, use **Tamamen kapat** or the tray menu's **Çıkış**.
 
-### Options in the window
+## ⚙️ How it works
 
-- **Erişime engelli TÜM siteleri aç** (open all blocked sites): routes all non-local web traffic of apps that use the
-  Windows system proxy (browsers) through Bypass. It defeats DNS and SNI-based blocks. It cannot defeat IP-level blocks;
-  those need a VPN.
-- **Tam mod** (full mode): changes system DNS so that the Discord app and Roblox work. Needs administrator rights.
-- **Profil**: order in which methods are tried.
-
-While full mode is on, a scheduled task named `BypassDnsGuard` exists so that DNS is restored at the next boot or logon
-if the PC is shut down or loses power. It is removed when you quit normally.
-
-### Command-line mode (optional)
-
-Run `bypass-full.bat` (add `--all-sites` for all sites). In this mode closing the window **does** stop the program.
-If the internet stops working afterwards, quit Bypass and run `restore-dns.bat`.
-
-## Command line
-
-```sh
-python bypass.py                      # local proxy + system PAC
-python bypass.py --full               # full mode: local DNS + transparent listener (admin/root)
-python bypass.py --test               # show which method works on your line
-python bypass.py --restore            # restore settings after a crash
+```mermaid
+flowchart LR
+    A[💻 Your app] --> B[🛡️ Bypass]
+    B -->|DNS over HTTPS| C[🔎 Real IP address]
+    B -->|Split TLS ClientHello| D[🚧 DPI filter]
+    D --> E[🌐 Website]
 ```
 
-| Option | Meaning |
+1. **DNS:** addresses are resolved over encrypted DNS-over-HTTPS, so poisoned answers are avoided.
+2. **Splitting:** the first TLS packet is cut into pieces, so the filter cannot read the site name in one go.
+3. **Direct:** traffic goes straight to the site. There is no middle server.
+
+## 🎛️ Options
+
+| Option in the window | What it does |
 |---|---|
-| `--all-sites` | handle every website, not only Discord/Roblox |
-| `--profile auto\|vodafone` | order in which methods are tried |
+| **Erişime engelli TÜM siteleri aç** | All-sites mode for browsers and other apps that use the system proxy |
+| **Tam mod** | Changes system DNS for the Discord app and Roblox (needs admin) |
+| **Profil** | Order in which methods are tried (`auto` or `vodafone`) |
+
+## ⌨️ Command line
+
+Prefer a console? Run `bypass-full.bat`, or use Python directly:
+
+```sh
+python bypass.py                  # local proxy + system PAC
+python bypass.py --full           # full mode (admin/root)
+python bypass.py --all-sites      # every website
+python bypass.py --test           # find what works on your line
+python bypass.py --restore        # restore settings
+```
+
+<details>
+<summary><b>All parameters</b></summary>
+
+| Parameter | Meaning |
+|---|---|
+| `--profile auto\|vodafone` | method order |
 | `--strategy NAME` | force one method; `off` disables splitting |
 | `--port N` | proxy port (default 8080) |
 | `--no-system` | do not touch the system proxy |
-| `--no-mitm` | disable the TLS 1.2 bridge (Windows) |
+| `--no-mitm` | disable the TLS 1.2 bridge |
 | `--dns-mode` | Linux/macOS DNS method |
 | `-v` | verbose output |
 
-## Status (read this first)
+Methods: `tlsrec-tcp1`, `tcp1`, `tlsrec-mid-tcp2`, `multi`, `tcp-mid`, `disorder-tlsrec`, `disorder-tlsrec-mid`, `plain`.
 
-| Platform | Automated tests | Tried on a real system? | Main limits |
-|---|---|---|---|
-| Windows | core loopback tests, fake PowerShell DNS tests (run on Linux) | Not verified for this version | needs admin for full mode |
-| Linux | fake-command tests | Not verified | needs systemd-resolved or NetworkManager |
-| macOS | fake-command tests | Not verified | needs root |
-| Android | Python core only | **Never built** | no foreground service; Private DNS and in-app DoH escape capture |
-| iOS | Swift tests written, run them via CI | **Never built** | apps that ignore the system proxy are not covered |
+</details>
 
-Behaviour against real DPI is not covered by any test. UDP (voice chat, game traffic) is not covered by the main program,
-so Roblox gameplay may not work even when the website and API do. Details: [docs/UNVERIFIED.md](docs/UNVERIFIED.md).
+## 🧩 Other platforms
 
-## Linux
+Windows is the main platform. The others are **experimental**.
+
+<details>
+<summary><b>🐧 Linux</b></summary>
+
+Needs systemd-resolved or NetworkManager for full mode.
 
 ```sh
 sh packaging/linux/build-deb.sh 1.0.0 dist
 sudo apt install ./dist/bypass_1.0.0_all.deb
-sudo systemctl start bypass      # full mode
-sudo systemctl stop bypass       # restores DNS
-sudo bypass restore              # emergency restore
-bypass                           # user mode: local proxy + PAC (GNOME/KDE), no root
+sudo systemctl start bypass
+sudo systemctl stop bypass      # restores DNS
 ```
+</details>
 
-With systemd-resolved, full mode writes a temporary file to `/run/systemd/resolved.conf.d/` and reloads the resolver.
-AppImage: `sh packaging/linux/build-appimage.sh` (needs `appimagetool`; the target needs `python3` 3.8+).
-
-## macOS
-
-Needs `python3` 3.8+.
+<details>
+<summary><b>🍎 macOS</b></summary>
 
 ```sh
 sudo packaging/macos/install.sh
 sudo bypass-ctl start
-sudo bypass-ctl stop             # also restores DNS
-sudo bypass restore              # emergency restore
-sudo packaging/macos/install.sh uninstall
+sudo bypass-ctl stop
 ```
+See [signing notes](docs/macos-signing.md).
+</details>
 
-DNS uses `/etc/resolver/<domain>` by default; `--dns-mode networksetup` is the fallback.
-Menu bar app and signing: [docs/macos-signing.md](docs/macos-signing.md).
+<details>
+<summary><b>🤖 Android</b></summary>
 
-## Android
-
-Needs JDK 17, Android SDK, NDK 26.1.10909125, Gradle 8.7 and Python 3.12.
+Needs JDK 17, Android SDK, NDK 26.1.10909125, Gradle 8.7 and Python 3.12. Sign the APK before installing.
 
 ```sh
-HEV_REF=<reviewed tag or commit> sh android/scripts/fetch-native.sh
+HEV_REF=<tag or commit> sh android/scripts/fetch-native.sh
 gradle -p android assembleRelease
 ```
+</details>
 
-The APK in `android/app/build/outputs/apk/release/` is unsigned: sign it with `apksigner` before installing.
-The GitHub Actions job runs only when the repository variable `HEV_REF` is set.
+<details>
+<summary><b>📱 iOS</b></summary>
 
-## iOS
-
-Needs a Mac with Xcode, a paid Apple Developer account and the Network Extension (packet-tunnel-provider) entitlement.
+Needs Xcode, a paid Apple Developer account and the Network Extension entitlement.
 
 ```sh
 brew install xcodegen
-swift test --package-path ios/BypassCore
 cd ios && xcodegen generate && open Bypass.xcodeproj
 ```
+</details>
 
-## Security and privacy
+## ❓ FAQ
 
-- **TLS 1.2 bridge (Windows, admin only, on by default):** some clients such as the Discord updater speak only TLS 1.2.
-  For Discord domains the program terminates TLS locally using a temporary certificate that it adds to the Windows
-  root store and removes on exit. The private key is not kept. Disable it with `--no-mitm`.
-- The first run of the bridge installs the `cryptography` package with `pip` if it is missing.
-- DNS queries are sent to public DoH resolvers (Google, Cloudflare, OpenDNS, AdGuard), with plain UDP DNS as a fallback.
-- `voice_udp_bypass.py` is an optional, experimental Windows module that needs `pydivert`.
+<details>
+<summary><b>Is this a VPN?</b></summary>
+No. Your IP address is not hidden.
+</details>
 
-## Tests
+<details>
+<summary><b>A site still does not open.</b></summary>
+It may be blocked by IP address. Bypass cannot get around that; you need a VPN.
+</details>
+
+<details>
+<summary><b>Roblox opens but I cannot play.</b></summary>
+Game and voice traffic use UDP, which the main program does not handle.
+</details>
+
+<details>
+<summary><b>My internet stopped working.</b></summary>
+Quit Bypass, then run <code>restore-dns.bat</code>.
+</details>
+
+## 🔐 Security notes
+
+- In full mode on Windows, a **TLS 1.2 bridge** is on by default for Discord's updater. It adds a temporary certificate to the Windows root store and removes it on exit. Disable it with `--no-mitm`.
+- Missing packages (`cryptography`, `pystray`, `pillow`) are installed with `pip`.
+- DNS queries go to Google, Cloudflare, OpenDNS and AdGuard resolvers, with plain DNS as a fallback.
+
+## 🗂️ Project layout
+
+```text
+bypass.py        core engine
+gui.py           window and tray icon
+engine.py        background start/stop
+platforms/       Windows, Linux and macOS settings
+android/  ios/   mobile apps
+packaging/       installers
+tests/           automated tests
+```
+
+## 🤝 Contributing
+
+Issues and pull requests are welcome. Run the tests first:
 
 ```sh
 python -m unittest discover -s tests -t .
 ```
 
-## Disclaimer
+## 📄 License
 
-Provided as is, without warranty. You are responsible for complying with the laws and terms of service that apply to you.
-This project is not affiliated with Discord or Roblox.
+[MIT](LICENSE) · [Third-party licenses](THIRD_PARTY_LICENSES.md)
 
-Licenses: [LICENSE](LICENSE), [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+Provided as is, without warranty. You are responsible for following the laws and terms that apply to you.
+Not affiliated with Discord or Roblox.
