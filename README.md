@@ -12,10 +12,28 @@ No telemetry. All listeners are loopback-only. MIT license.
 
 1. Install [Python 3.8+](https://www.python.org/downloads/) and tick **Add python.exe to PATH**.
 2. Download this repository (**Code → Download ZIP**) and extract it.
-3. Run `bypass-full.bat` and accept the administrator prompt.
+3. Run `bypass-gui.bat` and accept the administrator prompt.
 4. Fully quit Discord (tray icon → Quit) and open it again.
 
-Closing the window restores your DNS and proxy settings. If the internet stops working afterwards, run `restore-dns.bat`.
+**Closing the window does not stop the program.** It keeps running in the system tray (near the clock, possibly under `^`).
+To stop it and restore your settings, use **Tamamen kapat** in the window or **Çıkış** in the tray menu.
+The interface is in Turkish. The first launch installs `pystray` and `pillow` with `pip` for the tray icon.
+
+### Options in the window
+
+- **Erişime engelli TÜM siteleri aç** (open all blocked sites): routes all non-local web traffic of apps that use the
+  Windows system proxy (browsers) through Bypass. It defeats DNS and SNI-based blocks. It cannot defeat IP-level blocks;
+  those need a VPN.
+- **Tam mod** (full mode): changes system DNS so that the Discord app and Roblox work. Needs administrator rights.
+- **Profil**: order in which methods are tried.
+
+While full mode is on, a scheduled task named `BypassDnsGuard` exists so that DNS is restored at the next boot or logon
+if the PC is shut down or loses power. It is removed when you quit normally.
+
+### Command-line mode (optional)
+
+Run `bypass-full.bat` (add `--all-sites` for all sites). In this mode closing the window **does** stop the program.
+If the internet stops working afterwards, quit Bypass and run `restore-dns.bat`.
 
 ## Command line
 
@@ -28,6 +46,7 @@ python bypass.py --restore            # restore settings after a crash
 
 | Option | Meaning |
 |---|---|
+| `--all-sites` | handle every website, not only Discord/Roblox |
 | `--profile auto\|vodafone` | order in which methods are tried |
 | `--strategy NAME` | force one method; `off` disables splitting |
 | `--port N` | proxy port (default 8080) |
@@ -40,7 +59,7 @@ python bypass.py --restore            # restore settings after a crash
 
 | Platform | Automated tests | Tried on a real system? | Main limits |
 |---|---|---|---|
-| Windows | core loopback tests, fake PowerShell DNS tests (run on Linux) | Verified (for app you need to open Discord in the web first, after that you can close the web page and use the app) | needs admin for full mode |
+| Windows | core loopback tests, fake PowerShell DNS tests (run on Linux) | Not verified for this version | needs admin for full mode |
 | Linux | fake-command tests | Not verified | needs systemd-resolved or NetworkManager |
 | macOS | fake-command tests | Not verified | needs root |
 | Android | Python core only | **Never built** | no foreground service; Private DNS and in-app DoH escape capture |

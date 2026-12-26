@@ -1,6 +1,11 @@
 # Changelog
 
 ## [Unreleased] - çok platformlu sürüm
+### Eklendi (Windows)
+- Arayüz (`bypass-gui.bat`, `gui.py`, `engine.py`): pencere kapatılınca sistem tepsisinde çalışmaya devam eder.
+- "Tüm siteler" seçeneği (`--all-sites`).
+- `BypassDnsGuard` görevi: tam mod açıkken kapanma/elektrik kesintisi sonrası DNS geri alınır.
+
 ### Düzeltildi
 - Linux: `resolvectl dns lo` loopback'te reddedildiği için resolved drop-in yöntemine geçildi; servis root ile çalışır (polkit kuralı kaldırıldı).
 - Linux: nmcli çıktısı yerel dilde bozuluyordu (`LC_ALL=C`); IPv6 DNS atlatması; `sudo` ile PAC yanlış kullanıcıya yazılıyordu.

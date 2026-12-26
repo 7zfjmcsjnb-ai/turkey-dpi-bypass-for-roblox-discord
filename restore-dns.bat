@@ -14,6 +14,7 @@ if not defined PY (
 if not defined PY (
     echo Python bulunamadi; PowerShell ile dogrudan tum fiziksel bagdastirici DNS'leri Otomatik yapiliyor...
     powershell -NoProfile -Command "Get-NetAdapter | Where-Object { $_.Status -eq 'Up' -and -not $_.Virtual } | ForEach-Object { Set-DnsClientServerAddress -InterfaceIndex $_.ifIndex -ResetServerAddresses }; ipconfig /flushdns"
+    schtasks /delete /tn BypassDnsGuard /f >nul 2>&1
     powershell -NoProfile -Command "Get-ChildItem Cert:\LocalMachine\Root | Where-Object { $_.Subject -eq 'CN=BypassLocalTLS12' } | Remove-Item"
     pause
     exit /b 0

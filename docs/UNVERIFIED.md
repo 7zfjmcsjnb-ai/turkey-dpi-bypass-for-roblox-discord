@@ -12,6 +12,10 @@ varsayımları içerir. "Çalışıyor" demeden önce her satırı kendi ortamı
 - Roblox oyun trafiğinin UDP olduğunu hatırlıyorum (resmi dokümanla doğrulanmadı); UDP kapsam dışıdır, bu yüzden Roblox
   web/API/CDN trafiği kapsanır ama oyuna girişin tamamen çalışacağı garanti DEĞİLDİR.
 
+## Windows arayüzü
+- `gui.py` gerçek Windows/tkinter/pystray üzerinde çalıştırılmadı; akış sahte kütüphanelerle sınandı.
+- `BypassDnsGuard` görevinin PowerShell komutları (`Register-ScheduledTask` vb.) Windows'ta çalıştırılmadı.
+
 ## Linux
 - systemd-resolved: `/run/systemd/resolved.conf.d/` drop-in (global `DNS=` + `~alan` yönlendirme) ve
   `systemctl reload-or-restart` davranışı gerçek sistemde doğrulanmadı. Global DNS sunucusu olduğu için hedef dışı

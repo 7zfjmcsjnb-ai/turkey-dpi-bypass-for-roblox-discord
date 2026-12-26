@@ -341,6 +341,8 @@ async def _resolve_uncached(host):
         else:
             ips = await loop.run_in_executor(_dns_executor, system_lookup, host)
     if ips:
+        if len(_cache) > 5000:
+            _cache.clear()
         _cache[host] = (time.time() + 300, ips)
     return ips
 
@@ -523,7 +525,11 @@ _win = {}
 
 
 def host_key(host):
-    return ".".join(host.split(".")[-2:])
+    parts = host.split(".")
+    n = 2
+    if len(parts) > 2 and len(parts[-1]) == 2 and parts[-2] in ("com", "net", "org", "gov", "edu", "co", "k12", "bel"):
+        n = 3                                   # ornek.com.tr gibi adlar "com.tr" anahtarını paylaşmasın
+    return ".".join(parts[-n:])
 
 
 async def connect_with_strategies(host, ips, port, rec, args, meta=None):
@@ -536,6 +542,12 @@ async def connect_with_strategies(host, ips, port, rec, args, meta=None):
         order = [STRAT[n] for n in PROFILES[args.profile]]
         if key in _win:
             order.sort(key=lambda s: s["name"] != _win[key])
+        if getattr(args, "all_sites", False) is True and not is_target(host):
+            # Tüm siteler modu: hedef dışı adlarda uzun uzun denemeyelim (sonra düz bağlantıya düşülür)
+            short = [s for s in order if s["name"] != "plain"][:4] + [STRAT["plain"]]
+            if _win.get(key) == "plain":
+                short.sort(key=lambda s: s["name"] != "plain")
+            order = short
         tries = [(s, ips[n % len(ips)]) for n, s in enumerate(order)]
     for strat, ip in tries:
         sr, sw, data, why = await attempt(ip, port, rec, strat, args.delay)
@@ -555,9 +567,25 @@ async def connect_with_strategies(host, ips, port, rec, args, meta=None):
 # ----------------------------------------------------------------------------
 # Proxy
 # ----------------------------------------------------------------------------
-def make_pac(port):
+def make_pac(port, all_sites=False):
+    if all_sites:
+        # Yerel ağ dışındaki her şey proxy'den geçer. Bypass kapalıysa tarayıcı DIRECT'e düşer.
+        return (
+            "// bypass-pac\n"
+            "function FindProxyForURL(url, host) {\n"
+            "  if (isPlainHostName(host) || host == 'localhost' || host.indexOf(':') >= 0 ||\n"
+            "      /\\.(local|lan|home|internal|localhost|home\\.arpa)$/i.test(host))\n"
+            "    return 'DIRECT';\n"
+            "  if (/^(0|10|127|192\\.168|169\\.254|172\\.(1[6-9]|2[0-9]|3[01])|"
+            "100\\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7]))(\\.[0-9]+)+$/.test(host) &&\n"
+            "      /^[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+$/.test(host))\n"
+            "    return 'DIRECT';\n"
+            f"  return 'PROXY 127.0.0.1:{port}; DIRECT';\n"
+            "}\n"
+        )
     domains = json.dumps(TARGETS)
     return (
+        "// bypass-pac\n"
         "function FindProxyForURL(url, host) {\n"
         f"  var d = {domains};\n"
         "  for (var i = 0; i < d.length; i++) {\n"
@@ -647,6 +675,44 @@ async def read_tls_client_hello(reader, timeout=15):
     return raw, True
 
 
+def _any_lookup(host):
+    """Yerel ağ / yalnızca IPv6 adları için sistem çözümleyicisi (döngü ve engel IP'leri hariç)."""
+    try:
+        found = [i[4][0] for i in socket.getaddrinfo(host, None, 0, socket.SOCK_STREAM)]
+    except OSError:
+        return []
+    out = []
+    for ip in found:
+        try:
+            addr = ipaddress.ip_address(ip.split("%")[0])
+        except ValueError:
+            continue
+        if ip not in BLOCK_IPS and not addr.is_loopback and not addr.is_unspecified and ip not in out:
+            out.append(ip)
+    return out
+
+
+async def resolve_for_proxy(host, args):
+    ips = await resolve(host)
+    if ips or getattr(args, "all_sites", False) is not True:
+        return ips
+    return await asyncio.get_running_loop().run_in_executor(_dns_executor, _any_lookup, host)
+
+
+async def _write_http_head(sw, data):
+    """HTTP (80) isteğini Host adının ortasından iki TCP parçasında gönderir."""
+    start = data.lower().find(b"\r\nhost:")
+    if start < 0:
+        sw.write(data)
+    else:
+        cut = start + 10                       # "\r\nHost: " sonrası birkaç bayt
+        sw.write(data[:cut])
+        await sw.drain()
+        await asyncio.sleep(0.02)
+        sw.write(data[cut:])
+    await sw.drain()
+
+
 async def open_any(ips, port):
     for ip in ips:
         try:
@@ -670,7 +736,7 @@ async def _forward_http_proxy(cr, cw, head, first, args):
     path = u.path or "/"
     if u.query:
         path = f"{path}?{u.query}"
-    ips = await resolve(host)
+    ips = await resolve_for_proxy(host, args)
     if not ips:
         if args.verbose:
             print(f"[x] DNS çözülemedi (http): {host}")
@@ -697,8 +763,7 @@ async def _forward_http_proxy(cr, cw, head, first, args):
         rebuilt = f"{method} {path} {ver}\r\n".encode("latin-1")
         rebuilt += b"\r\n".join(lines) + b"\r\nConnection: close\r\n\r\n"
         up[0] += len(rebuilt)
-        sw.write(rebuilt)
-        await sw.drain()
+        await _write_http_head(sw, rebuilt)
         if args.verbose:
             print(f"[+] (proxy-http:{args.port}) {host}:{port} -> {ips[0]}")
         await relay(cr, cw, sr, sw, up, dn)
@@ -1031,7 +1096,8 @@ def mitm_build_ctx():
 
 def _run_quiet(cmd, timeout=30):
     return subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8",
-                          errors="replace", timeout=timeout)
+                          errors="replace", timeout=timeout,
+                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
 def _ensure_cryptography():
@@ -1141,7 +1207,7 @@ async def handle(cr, cw, args):
         method, target = first[0], first[1]
 
         if method == "GET" and target.startswith("/proxy.pac"):
-            body = make_pac(args.port).encode()
+            body = make_pac(args.port, getattr(args, "all_sites", False) is True).encode()
             cw.write(b"HTTP/1.1 200 OK\r\nContent-Type: application/x-ns-proxy-autoconfig\r\n"
                      b"Content-Length: %d\r\nConnection: close\r\n\r\n" % len(body) + body)
             await cw.drain()
@@ -1162,7 +1228,7 @@ async def handle(cr, cw, args):
             await cw.drain()
             return
 
-        ips = await resolve(host)
+        ips = await resolve_for_proxy(host, args)
         if not ips:
             if args.verbose:
                 print(f"[x] DNS çözülemedi: {host}")
@@ -1184,12 +1250,20 @@ async def handle(cr, cw, args):
                     await handle_mitm(cr, cw, rec, host, ips, port, args, f"proxy:{args.port}")
                     return
                 res = await connect_with_strategies(host, ips, port, rec, args, meta=meta)
-                if res is None:
+                if res is not None:
+                    sr, sw, data = res
+                    dn[0] += len(data)
+                    cw.write(data)
+                    await cw.drain()
+                elif getattr(args, "all_sites", False) is True:
+                    # hiçbir yöntem olmadıysa doğrudan bağlantı gibi davran (yavaş sunucular bozulmasın)
+                    sr, sw = await open_any(ips, port)
+                    if sw is None:
+                        return
+                    sw.write(rec)
+                    await sw.drain()
+                else:
                     return
-                sr, sw, data = res
-                dn[0] += len(data)
-                cw.write(data)
-                await cw.drain()
             else:
                 sr, sw = await open_any(ips, port)
                 if sw is None:
@@ -1544,8 +1618,18 @@ async def start_full(args):
         print(be.privilege_hint or _tr("need_root"))
         return None
     be.targets = list(TARGETS)
-    loop = asyncio.get_running_loop()
     opened = []
+    try:
+        result = await _open_full(args, be, opened)
+    except BaseException:            # iptal dahil
+        for o in opened:
+            o.close()
+        raise
+    return result
+
+
+async def _open_full(args, be, opened):
+    loop = asyncio.get_running_loop()
 
     target_ip = None
     last_err = None
@@ -1795,13 +1879,21 @@ def _bypass_already_running(port):
                 if not chunk:
                     break
                 buf += chunk
-        return b"FindProxyForURL" in buf and b"discord.com" in buf
+        return b"FindProxyForURL" in buf and (b"bypass-pac" in buf or b"discord.com" in buf)
     except OSError:
         return False
 
 
+def reset_runtime():
+    """Motor aynı süreçte yeniden başlatılırken eski olay döngüsüne ait durumu temizler (GUI)."""
+    global _FULL_ACTIVE
+    _FULL_ACTIVE = False
+    for store in (_inflight_a, _inflight_raw, _cache, _dns_cache, _mitm_seen, _mitm_err_seen, _bg_tasks):
+        store.clear()
+
+
 async def main(args):
-    global _VERBOSE
+    global _VERBOSE, _FULL_ACTIVE
     _VERBOSE = args.verbose
     os.environ["BYPASS_DNS_MODE"] = getattr(args, "dns_mode", "auto")
 
@@ -1846,7 +1938,7 @@ async def main(args):
     if not args.no_mitm:
         mitm_setup(args.verbose)   # yalnızca Windows'ta etkin (diğerlerinde False döner)
 
-    pac_url = f"http://127.0.0.1:{args.port}/proxy.pac"
+    pac_url = f"http://127.0.0.1:{args.port}/proxy.pac?v={int(time.time())}"   # tarayıcı eski PAC'ı kullanmasın
     old_pac = None
     changed = False
 
@@ -1860,34 +1952,38 @@ async def main(args):
             except Exception:
                 pass
 
-    if backend().system_proxy_supported and not args.no_system:
-        if args.port == first_port:
-            restore_saved_pac()        # önceki çökmeden kalan kendi ayarımızı "eski ayar" sanma
-        try:
-            old_pac = backend().set_pac(pac_url)
-            changed = True
-            install_exit_hook(restore_pac)
-            print("Sistem proxy ayarı (PAC) açıldı, kapanırken geri alınacak.")
-        except Exception as e:
-            print(f"Sistem proxy ayarlanamadı ({e}). Elle ayarla: {pac_url}")
-    else:
-        print(f"Sistem proxy'ni şu PAC adresine ayarla: {pac_url}")
-        print(f"veya doğrudan HTTP proxy olarak 127.0.0.1:{args.port} kullan.")
-
     full = None
-    if args.full:
-        full = await start_full(args)
-        if full is None:
-            server.close()
-            restore_pac()
-            return
-
-    print(f"Hazır: 127.0.0.1:{args.port}  profil={args.profile}  strateji={args.strategy}")
-    print("Çalışan yöntem otomatik bulunacak. Durdurmak için Ctrl+C.")
     try:
-        async with server:
-            await server.serve_forever()
+        if backend().system_proxy_supported and not args.no_system:
+            if args.port == first_port:
+                restore_saved_pac()        # önceki çökmeden kalan kendi ayarımızı "eski ayar" sanma
+            try:
+                old_pac = backend().set_pac(pac_url)
+                changed = True
+                install_exit_hook(restore_pac)
+                print("Sistem proxy ayarı (PAC) açıldı, kapanırken geri alınacak.")
+            except Exception as e:
+                print(f"Sistem proxy ayarlanamadı ({e}). Elle ayarla: {pac_url}")
+        else:
+            print(f"Sistem proxy'ni şu PAC adresine ayarla: {pac_url}")
+            print(f"veya doğrudan HTTP proxy olarak 127.0.0.1:{args.port} kullan.")
+
+        if args.full:
+            full = await start_full(args)
+            if full is None:
+                return
+
+        print(f"Hazır: 127.0.0.1:{args.port}  profil={args.profile}  strateji={args.strategy}")
+        if getattr(args, "all_sites", False) is True:
+            print("Tüm siteler modu açık: yerel ağ dışındaki trafik Bypass üzerinden geçiyor.")
+        print("Çalışan yöntem otomatik bulunacak.")
+        on_ready = getattr(args, "on_ready", None)
+        if callable(on_ready):
+            on_ready()
+        # "async with server" kullanılmıyor: Python 3.12+ kapanışta açık bağlantıların bitmesini bekler
+        await asyncio.Event().wait()
     finally:
+        server.close()
         if full is not None:
             backend().dns_restore()
             for o in full:
@@ -1895,7 +1991,10 @@ async def main(args):
                     o.close()
                 except Exception:
                     pass
+        _FULL_ACTIVE = False
         restore_pac()
+        if restore_pac in _cleanup_fns:
+            _cleanup_fns.remove(restore_pac)
         mitm_remove()
 
 
@@ -1909,6 +2008,8 @@ def parse():
     p.add_argument("--delay", type=float, default=0.02, help="parçalar arası bekleme (sn)")
     p.add_argument("--frag-ports", default="443", help="parçalanacak portlar, virgülle")
     p.add_argument("--no-system", action="store_true", help="Windows sistem proxy'sine dokunma")
+    p.add_argument("--all-sites", action="store_true",
+                   help="yalnızca Discord/Roblox değil, erişime engelli tüm siteler (sistem proxy üzerinden)")
     p.add_argument("--test", action="store_true", help="hangi yöntemin çalıştığını test et ve çık")
     p.add_argument("--full", action="store_true",
                    help="tam mod: yerel DNS + şeffaf dinleyici (Discord uygulaması/güncelleyici/Roblox için, yönetici gerekir)")

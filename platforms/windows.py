@@ -14,7 +14,11 @@ from .base import Backend, atomic_write_json
 
 BACKUP = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "dns_backup.json")
 _restore_lock = threading.Lock()
-_OWN_PAC = re.compile(r"^http://127\.0\.0\.1:\d+/proxy\.pac$")
+_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)    # GUI'de PowerShell penceresi yanıp sönmesin
+GUARD_TASK = "BypassDnsGuard"
+_PS_UNGUARD = (f"Unregister-ScheduledTask -TaskName '{GUARD_TASK}' -Confirm:$false "
+               "-ErrorAction SilentlyContinue")
+_OWN_PAC = re.compile(r"^http://127\.0\.0\.1:\d+/proxy\.pac(\?.*)?$")
 _LOOPBACK_DNS = {"127.0.0.1", "127.0.10.1", "::1"}
 
 # Yedek dosyası bozuksa: açık fiziksel bağdaştırıcıların DNS'ini "Otomatik" yap
@@ -26,6 +30,46 @@ _PS_RESET_ALL = (
 
 def _split_servers(value):
     return [x for x in re.split(r"[,\s]+", value or "") if x]
+
+
+def _guard_script(adapters):
+    """Bilgisayar kapanır/elektrik giderse açılışta DNS'i geri alan betik (dosya gerektirmez)."""
+    parts = []
+    for a in adapters:
+        name = str(a.get("Name") or "").replace('"', "")
+        if name:
+            target = "-InterfaceAlias '" + name.replace("'", "''") + "'"
+        else:
+            target = f"-InterfaceIndex {int(a['Index'])}"
+        steps = [f"Set-DnsClientServerAddress {target} -ResetServerAddresses"]
+        servers = [x for x in _split_servers(a.get("Static")) + _split_servers(a.get("Static6"))
+                   if re.fullmatch(r"[0-9A-Fa-f.:%]+", x)]
+        if servers:
+            joined = ",".join(f"'{x}'" for x in servers)
+            steps.append(f"Set-DnsClientServerAddress {target} -ServerAddresses ({joined})")
+        parts.append(f"try {{ {'; '.join(steps)} }} catch {{ }}")
+    parts.append(_PS_UNGUARD)
+    return "; ".join(parts)
+
+
+def _register_guard(adapters):
+    argument = f'-NoProfile -NonInteractive -WindowStyle Hidden -Command "{_guard_script(adapters)}"'
+    quoted = argument.replace("'", "''")
+    script = (
+        "$ErrorActionPreference='Stop'; "
+        f"$a = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument '{quoted}'; "
+        "$t = @((New-ScheduledTaskTrigger -AtStartup), (New-ScheduledTaskTrigger -AtLogOn)); "
+        "$p = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -RunLevel Highest; "
+        "$s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries; "
+        f"Register-ScheduledTask -TaskName '{GUARD_TASK}' -Action $a -Trigger $t -Principal $p "
+        "-Settings $s -Force | Out-Null"
+    )
+    try:
+        ok = _ps(script).returncode == 0
+    except Exception:
+        ok = False
+    if not ok:
+        print("[UYARI] Güvenlik görevi oluşturulamadı: bilgisayar tam mod açıkken kapanırsa restore-dns.bat çalıştır.")
 
 
 def _load_backup():
@@ -56,7 +100,8 @@ def _ps(script, timeout=40):
     )
     return subprocess.run(
         ["powershell", "-NoProfile", "-NonInteractive", "-Command", wrapped],
-        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout
+        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout,
+        creationflags=_NO_WINDOW
     )
 
 
@@ -175,6 +220,7 @@ def dns_apply(use_v6=False, verbose=False):
     current = {a["Index"] for a in saved}
     saved += [a for i, a in previous.items() if i not in current]
     atomic_write_json(BACKUP, saved)
+    _register_guard(saved)                 # DNS değişmeden ÖNCE
 
     servers = ["127.0.0.1", "::1"] if use_v6 else ["127.0.0.1"]
     cmds = ["$ErrorActionPreference='Stop'"]
@@ -188,7 +234,7 @@ def dns_apply(use_v6=False, verbose=False):
         raise RuntimeError(r.stderr.strip() or r.stdout.strip() or "Set-DnsClientServerAddress hatası")
     if verbose:
         print(f"[dns] Değiştirilen bağdaştırıcılar: {', '.join(a.get('Name', '?') for a in physical)}")
-    subprocess.run(["ipconfig", "/flushdns"], capture_output=True)
+    subprocess.run(["ipconfig", "/flushdns"], capture_output=True, creationflags=_NO_WINDOW)
 
 
 def dns_restore():
@@ -199,7 +245,7 @@ def dns_restore():
         corrupt = adapters is None
         if corrupt:
             print("[UYARI] DNS yedeği okunamadı; fiziksel bağdaştırıcılar 'Otomatik' DNS'e alınıyor.")
-            script = _PS_RESET_ALL
+            script = f"{_PS_RESET_ALL}; {_PS_UNGUARD}"
         else:
             cmds = ["$ErrorActionPreference='Stop'", "$failed=0"]
             for a in adapters:
@@ -209,6 +255,7 @@ def dns_restore():
                 if both:
                     steps.append(_ps_set(idx, both))
                 cmds.append(f"try {{ {'; '.join(steps)} }} catch {{ $failed=1 }}")
+            cmds.append(f"if ($failed -eq 0) {{ {_PS_UNGUARD} }}")
             cmds.append("exit $failed")
             script = "; ".join(cmds)
 
@@ -217,7 +264,8 @@ def dns_restore():
         except Exception:
             ok = False
         try:
-            subprocess.run(["ipconfig", "/flushdns"], capture_output=True, timeout=5)
+            subprocess.run(["ipconfig", "/flushdns"], capture_output=True, timeout=5,
+                           creationflags=_NO_WINDOW)
         except Exception:
             pass
         if ok:

@@ -12,10 +12,28 @@ Telemetri yoktur. Tüm dinleyiciler yalnızca loopback'tedir. Lisans: MIT.
 
 1. [Python 3.8+](https://www.python.org/downloads/) kurun ve **Add python.exe to PATH** kutusunu işaretleyin.
 2. Bu depoyu indirin (**Code → Download ZIP**) ve klasöre çıkarın.
-3. `bypass-full.bat` dosyasını çalıştırıp yönetici iznini onaylayın.
+3. `bypass-gui.bat` dosyasını çalıştırıp yönetici iznini onaylayın.
 4. Discord'u tamamen kapatın (sağ alt tepsi → Quit) ve yeniden açın.
 
-Pencereyi kapatınca DNS ve proxy ayarları geri alınır. Sonrasında internet açılmazsa `restore-dns.bat` çalıştırın.
+**Pencereyi kapatmak programı durdurmaz.** Sistem tepsisinde (saatin yanında, `^` altında olabilir) çalışmaya devam eder.
+Durdurup ayarları geri almak için penceredeki **Tamamen kapat** düğmesini veya tepsi menüsündeki **Çıkış**'ı kullanın.
+İlk açılışta tepsi simgesi için `pystray` ve `pillow` paketleri `pip` ile kurulur.
+
+### Penceredeki seçenekler
+
+- **Erişime engelli TÜM siteleri aç:** Windows sistem proxy'sini kullanan uygulamaların (tarayıcılar) yerel ağ dışındaki
+  web trafiğini Bypass üzerinden geçirir. DNS ve SNI tabanlı engelleri aşar. IP seviyesindeki engelleri aşamaz;
+  onlar için VPN gerekir.
+- **Tam mod:** Discord uygulaması ve Roblox çalışsın diye sistem DNS'ini değiştirir. Yönetici izni gerekir.
+- **Profil:** yöntemlerin deneme sırası.
+
+Tam mod açıkken `BypassDnsGuard` adlı bir zamanlanmış görev bulunur: bilgisayar kapanır veya elektrik giderse DNS bir
+sonraki açılışta/oturumda geri alınır. Programdan normal çıkınca görev silinir.
+
+### CMD modu (isteğe bağlı)
+
+`bypass-full.bat` çalıştırın (tüm siteler için `--all-sites` ekleyin). Bu modda pencereyi kapatmak programı **durdurur**.
+Sonrasında internet açılmazsa Bypass'tan çıkıp `restore-dns.bat` çalıştırın.
 
 ## Komut satırı
 
@@ -28,6 +46,7 @@ python bypass.py --restore            # çökme sonrası ayarları geri al
 
 | Seçenek | Anlamı |
 |---|---|
+| `--all-sites` | yalnızca Discord/Roblox değil, tüm siteler |
 | `--profile auto\|vodafone` | yöntemlerin deneme sırası |
 | `--strategy AD` | tek bir yöntemi zorlar; `off` parçalamayı kapatır |
 | `--port N` | proxy portu (varsayılan 8080) |

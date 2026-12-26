@@ -1,11 +1,15 @@
 @echo off
 chcp 65001 >nul
 net session >nul 2>&1
-if errorlevel 1 (
-    echo Yonetici izni isteniyor...
-    powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -Verb RunAs"
-    exit /b
-)
+if not errorlevel 1 goto admin
+echo Yonetici izni isteniyor...
+if "%~1"=="" goto elevate
+powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -ArgumentList '%*' -Verb RunAs"
+exit /b
+:elevate
+powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -Verb RunAs"
+exit /b
+:admin
 cd /d "%~dp0"
 set "PY="
 python -c "import sys" >nul 2>&1 && set "PY=python"
